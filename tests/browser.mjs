@@ -100,8 +100,34 @@ try {
       await page.reload();
       assert.equal(await page.locator('.stop').count(), 13);
       assert.equal(await page.locator('#departure').inputValue(), '18:00');
+      assert.equal(await page.locator('#welcome-image').getAttribute('src'), null);
+      const fixture = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 800;
+        canvas.getContext('2d').fillRect(0, 0, 1200, 800);
+        return canvas.toDataURL('image/png').split(',')[1];
+      });
+      const beforeArt = requests.filter(request => !request.startsWith('data:')).length;
+      await page.locator('#welcome-file').setInputFiles({
+        name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(fixture, 'base64'),
+      });
+      await page.waitForFunction(() => document.querySelector('#welcome-image').naturalWidth === 640);
+      assert.equal(await page.locator('#welcome-status').textContent(), 'Artwork saved in this browser.');
+      assert.equal(requests.filter(request => !request.startsWith('data:')).length, beforeArt);
+      await page.reload();
+      await page.waitForFunction(() => document.querySelector('#welcome-image').naturalWidth === 640);
+      await page.locator('#welcome-file').setInputFiles({
+        name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid'),
+      });
+      await page.getByText('This image could not be opened.', {exact: false}).waitFor();
+      assert.equal(await page.locator('#welcome-image').evaluate(image => image.naturalWidth), 640);
+      await page.locator('#welcome-remove').click();
+      await page.reload();
+      assert.equal(await page.locator('#welcome-image').getAttribute('src'), null);
+      assert.equal(await page.evaluate(() => localStorage.getItem('redlands-lights-welcome-v1')), null);
       assert.deepEqual(errors, []);
-      console.log(width + 'x' + height + ': routes, navigation, timing, persistence, focus and tile failure passed');
+      console.log(width + 'x' + height + ': route regression, tile failure and local artwork passed');
     } finally {
       await context.close();
     }

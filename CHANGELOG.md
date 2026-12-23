@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.1 — 23 December 2026
+
+- Added optional festive welcome artwork with on-device resizing, storage and removal. The public site ships without personalised artwork.
+
 ## v0.1.0 — 23 December 2026
 
 - Preserved the seasonal 10-, 13- and 15-stop routes, map and Edinburgh Manor Studios credit.

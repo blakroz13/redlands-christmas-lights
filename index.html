@@ -17,6 +17,11 @@
 
 .start-panel label{display:block;font-size:14px;font-weight:650;color:var(--ink)}.start-panel h2{margin-bottom:12px}.address-line{display:flex;gap:8px;margin:5px 0}.address-line input,.estimate-fields input{background:#fffdf9;border:1px solid #bdc9bc;border-radius:9px;padding:11px 10px;color:var(--ink);font:16px system-ui;min-width:0}.address-line input{flex:1;width:100%}.start-panel p{font-size:13px;color:var(--muted);margin:8px 0 12px}.estimate-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.estimate-fields input{display:block;width:100%;margin-top:4px}.start-panel .text-button{font-size:14px}.map-legend .home-dot{background:var(--forest)}.nav-link.disabled{color:var(--muted);cursor:default}.nav-link.disabled span:last-child{color:var(--muted)}@media(max-width:380px){.address-line{flex-wrap:wrap}.address-line button{width:100%}}
 
+.welcome-art{margin-top:14px}
+.welcome-art img{display:block;width:min(100%,320px);height:auto;margin-bottom:8px;border-radius:12px}
+.welcome-art img[hidden]{display:none}
+.welcome-art input{display:block;width:100%;max-width:320px;margin-top:5px;color:var(--ink);font:inherit}
+.welcome-art p{margin:5px 0 0;font-size:13px;color:var(--muted)}
 button.nav-link{width:100%;border:0;border-top:1px solid var(--line);background:transparent;text-align:left}
 .home-row>div{min-width:0;overflow-wrap:anywhere}
 .pin:focus-visible{z-index:10}
@@ -26,7 +31,15 @@ button.nav-link{width:100%;border:0;border-top:1px solid var(--line);background:
 <body>
 <header class="header"><div class="brand"><span class="brand-icon">✦</span><div><strong>Lights Tour</strong><small>REDLANDS · 2026</small></div></div><span class="date">23 DEC</span></header>
 <main>
-<section class="intro"><div class="eyebrow"><span></span> TONIGHT'S CHRISTMAS ADVENTURE</div><h1>Let's go see<br><em>the lights!</em></h1><p>Choose a starting address and follow one of three festive routes around the Redlands.</p><div class="metrics"><div><strong id="metric-stops">13</strong><span>displays</span></div><div><strong id="metric-km">31 km</strong><span>between displays</span></div><div><strong id="metric-drive">81 min</strong><span>est. driving</span></div></div></section>
+<section class="intro"><div class="eyebrow"><span></span> TONIGHT'S CHRISTMAS ADVENTURE</div><h1>Let's go see<br><em>the lights!</em></h1><p>Choose a starting address and follow one of three festive routes around the Redlands.</p>
+<div class="welcome-art">
+ <img id="welcome-image" alt="Your festive welcome artwork" decoding="async" hidden>
+ <label for="welcome-file">Add your festive artwork</label>
+ <input id="welcome-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="welcome-status">
+ <button id="welcome-remove" class="text-button" type="button" hidden>Remove artwork</button>
+ <p id="welcome-status" role="status">Choose a PNG, JPEG or WebP to keep in this browser.</p>
+</div>
+<div class="metrics"><div><strong id="metric-stops">13</strong><span>displays</span></div><div><strong id="metric-km">31 km</strong><span>between displays</span></div><div><strong id="metric-drive">81 min</strong><span>est. driving</span></div></div></section>
 <section class="panel start-panel"><h2>Start &amp; finish address</h2><form id="address-form"><label for="origin">Starting address</label><div class="address-line"><input type="text" id="origin" placeholder="Street address, suburb, QLD" autocomplete="off" spellcheck="false" maxlength="240" required><button type="submit" class="small-button">Save start</button></div><p id="origin-status" aria-live="polite">Enter an address to use for the first and last navigation legs.</p><div class="estimate-fields"><label for="out-min">To first display (min)<input id="out-min" type="number" min="0" max="180" step="1" inputmode="numeric" value="10"></label><label for="back-min">Last display to start (min)<input id="back-min" type="number" min="0" max="180" step="1" inputmode="numeric" value="10"></label></div><p>These two travel times are editable estimates. Google Maps calculates actual directions when you open them.</p><button type="button" class="text-button" id="clear-address">Forget saved address</button></form></section><section class="route-picker panel"><div class="section-header"><div><div class="tiny">CHOOSE YOUR TOUR</div><h2>How many lights?</h2></div></div><div class="route-options" role="group" aria-label="Choose route"><button data-route="classic"><strong>10 stops</strong><span>Original loop</span><small id="eta-classic"></small></button><button data-route="recommended" class="active"><strong>13 stops</strong><span>Recommended</span><small id="eta-recommended"></small></button><button data-route="full"><strong>15 stops</strong><span>All displays</span><small id="eta-full"></small></button></div><p id="route-note">Three extra displays, still aiming for 8:30 pm.</p></section><section class="timing panel"><div><div class="tiny">DEPARTURE</div><label class="time-label"><input id="departure" type="time" value="18:00" aria-label="Departure time"></label></div><div class="timing-line">········· <span>✦</span> ·········</div><div><div class="tiny">EST. BACK</div><strong id="return-time">8:28 pm</strong></div><p id="time-note">Includes short viewing stops; allow extra time for traffic and parking.</p></section>
 <section class="map-section panel">
 <div class="section-header"><div><div class="tiny">YOUR ROUTE</div><h2>Christmas lights map</h2></div><button id="fit" class="small-button">Fit route</button></div>
@@ -78,6 +91,56 @@ const compactDwell={'2 Tarcutta Street':4,'Ormiston Grove':4,'3 Veitch Close':3,
 const $=s=>document.querySelector(s);
 const safeRead=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const safeWrite=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const welcomeKey='redlands-lights-welcome-v1';
+const welcomeFile=$('#welcome-file'), welcomeImage=$('#welcome-image'), welcomeRemove=$('#welcome-remove'), welcomeStatus=$('#welcome-status');
+function showWelcomeArt(source){
+ if(source)welcomeImage.src=source;
+ else welcomeImage.removeAttribute('src');
+ welcomeImage.hidden=welcomeRemove.hidden=!source;
+}
+const storedArt=safeRead(welcomeKey,'');
+if(typeof storedArt==='string'&&/^data:image\/(?:webp|png);base64,/.test(storedArt)){
+ showWelcomeArt(storedArt);
+ welcomeStatus.textContent='Artwork saved in this browser.';
+}
+welcomeFile.addEventListener('change',async()=>{
+ const file=welcomeFile.files[0];
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024){
+  welcomeStatus.textContent='Choose a PNG, JPEG or WebP up to 12 MB.';
+  welcomeFile.value='';
+  return;
+ }
+ welcomeFile.disabled=welcomeRemove.disabled=true;
+ try{
+  const bitmap=await createImageBitmap(file);
+  const canvas=document.createElement('canvas');
+  try{
+   const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  }finally{bitmap.close()}
+  const source=canvas.toDataURL('image/webp',0.82);
+  showWelcomeArt(source);
+  welcomeStatus.textContent=safeWrite(welcomeKey,source)?'Artwork saved in this browser.':'Artwork is visible until you leave this page. Browser storage is unavailable.';
+ }catch{
+  welcomeStatus.textContent='This image could not be opened. Choose another PNG, JPEG or WebP.';
+ }finally{
+  welcomeFile.value='';
+  welcomeFile.disabled=welcomeRemove.disabled=false;
+ }
+});
+welcomeRemove.addEventListener('click',()=>{
+ try{
+  localStorage.removeItem(welcomeKey);
+  welcomeStatus.textContent='Artwork removed. Choose a PNG, JPEG or WebP to add another.';
+ }catch{
+  welcomeStatus.textContent='Artwork hidden. Use browser settings to clear stored site data if it reappears.';
+ }
+ showWelcomeArt('');
+ welcomeFile.focus();
+});
 let mode=safeRead('redlands-lights-route-v1','recommended');if(!Object.hasOwn(ROUTES,mode))mode='recommended';
 let stops=[];
 function buildStops(routeMode){

@@ -6,9 +6,11 @@ Open the [tour](https://blakroz13.github.io/redlands-christmas-lights/), choose 
 
 Mark displays visited or skipped along the way. The same display keeps its progress across routes in the same browser. Use **Reset tour progress** to clear all three routes, and **Forget saved address** to remove your starting address.
 
+To personalise the welcome screen, open **Add your festive artwork** and choose the supplied image from the device. Repeat on each device or browser you want to personalise. The browser scales the image to at most 640 pixels on its longest edge and saves the optimised copy locally. **Remove artwork** clears it from that browser.
+
 ## Privacy and limitations
 
-The site needs no account, subscription or API key. Address, estimates and progress are stored in the current browser. Opening start or return directions shares the saved address with Google Maps. OpenStreetMap provides optional street tiles. If tiles fail, the route overlay, display pins, checklist and navigation controls remain available. A connection is required to load the hosted page and open Google Maps.
+The site needs no account, subscription or API key. Address, estimates, progress and personalised artwork are stored in the current browser. Artwork stays on the device and may be lost when site data is cleared or when a private browsing session ends. Opening start or return directions shares the saved address with Google Maps. OpenStreetMap provides optional street tiles. If tiles fail, the route overlay, display pins, checklist and navigation controls remain available. A connection is required to load the hosted page and open Google Maps.
 
 Opening hours come from public seasonal listings and can change with the weather or household availability. Arrival and return estimates include planned viewing time and approximate driving time. Allow extra time for parking and traffic. Use a passenger to operate the tour during travel.
 
