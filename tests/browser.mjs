@@ -33,6 +33,23 @@ try {
       const response = await page.goto(url);
       assert.equal(response.status(), 200);
       assert.deepEqual(await response.body(), html);
+      const mascots = page.getByRole('img', {name: 'Two Christmas elves holding a golden light and a tour map'});
+      await mascots.waitFor();
+      const artwork = await mascots.evaluate(async image => {
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        return {width: image.naturalWidth, height: image.naturalHeight,
+          alpha: ctx.getImageData(0, 0, 1, 1).data[3], bytes: atob(image.src.split(',')[1]).length};
+      });
+      assert.equal(artwork.width, 620);
+      assert.equal(artwork.height, 509);
+      assert.equal(artwork.alpha, 0);
+      assert.ok(artwork.bytes < 70_000);
+      assert.equal(await page.locator('input[type="file"], #welcome-remove').count(), 0);
+      assert.equal(await page.getByText('Created by Edinburgh Manor Studios').count(), 1);
       await page.locator('#map-status').getByText('some street tiles unavailable', {exact: false}).waitFor();
       for (const [route, count] of [['classic', 10], ['recommended', 13], ['full', 15]]) {
         await page.locator('[data-route="' + route + '"]').click();
@@ -79,9 +96,14 @@ try {
       await page.locator('#stop-7 [data-action="skipped"]').click();
       await page.locator('[data-route="classic"]').click();
       assert.match(await page.locator('#progress-label').textContent(), /^1 \/ 10 visited$/);
+      await page.evaluate(prefix => localStorage.setItem(prefix + 'welcome-v1', '"old artwork"'), storagePrefix);
       await page.reload();
+      assert.equal(await page.evaluate(prefix => localStorage.getItem(prefix + 'welcome-v1'), storagePrefix), null);
+      assert.equal(await mascots.isVisible(), true);
       assert.equal(await page.locator('#origin').inputValue(), address);
       assert.equal(await page.locator('#departure').inputValue(), '23:55');
+      assert.equal(await page.locator('#out-min').inputValue(), '15');
+      assert.equal(await page.locator('#back-min').inputValue(), '20');
       await page.locator('[data-route="full"]').click();
       assert.match(await page.locator('#progress-label').textContent(), /^1 \/ 15 visited.*1 skipped$/);
       await page.locator('#stop-7 [data-action="undo"]').click();
@@ -100,34 +122,8 @@ try {
       await page.reload();
       assert.equal(await page.locator('.stop').count(), 13);
       assert.equal(await page.locator('#departure').inputValue(), '18:00');
-      assert.equal(await page.locator('#welcome-image').getAttribute('src'), null);
-      const fixture = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1200;
-        canvas.height = 800;
-        canvas.getContext('2d').fillRect(0, 0, 1200, 800);
-        return canvas.toDataURL('image/png').split(',')[1];
-      });
-      const beforeArt = requests.filter(request => !request.startsWith('data:')).length;
-      await page.locator('#welcome-file').setInputFiles({
-        name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(fixture, 'base64'),
-      });
-      await page.waitForFunction(() => document.querySelector('#welcome-image').naturalWidth === 640);
-      assert.equal(await page.locator('#welcome-status').textContent(), 'Artwork saved in this browser.');
-      assert.equal(requests.filter(request => !request.startsWith('data:')).length, beforeArt);
-      await page.reload();
-      await page.waitForFunction(() => document.querySelector('#welcome-image').naturalWidth === 640);
-      await page.locator('#welcome-file').setInputFiles({
-        name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid'),
-      });
-      await page.getByText('This image could not be opened.', {exact: false}).waitFor();
-      assert.equal(await page.locator('#welcome-image').evaluate(image => image.naturalWidth), 640);
-      await page.locator('#welcome-remove').click();
-      await page.reload();
-      assert.equal(await page.locator('#welcome-image').getAttribute('src'), null);
-      assert.equal(await page.evaluate(() => localStorage.getItem('redlands-lights-welcome-v1')), null);
       assert.deepEqual(errors, []);
-      console.log(width + 'x' + height + ': route regression, tile failure and local artwork passed');
+      console.log(width + 'x' + height + ': route regression, tile failure and embedded mascots passed');
     } finally {
       await context.close();
     }
